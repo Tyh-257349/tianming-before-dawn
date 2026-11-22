@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper-0: oklch(97% 0.012 91);
+  --paper-1: oklch(94% 0.018 91);
+  --paper-2: oklch(90% 0.022 91);
+  --sage-0: oklch(91% 0.025 154);
+  --sage-1: oklch(80% 0.045 154);
+  --sage-2: oklch(58% 0.045 154);
+  --ink-0: oklch(25% 0.018 164);
+  --ink-1: oklch(40% 0.018 164);
+  --ink-2: oklch(51% 0.017 164);
+  --wood: oklch(71% 0.04 73);
+  --cinnabar: oklch(48% 0.105 30);
+  --background: var(--paper-0);
+  --foreground: var(--ink-0);
+  --border: oklch(85% 0.02 145);
+  --ring: var(--cinnabar);
+  --radius: 0.35rem;
+  color: var(--ink-0);
+  background: var(--paper-0);
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; min-width: 320px; min-height: 100%; }
+body { min-height: 100dvh; font-size: 16px; line-height: 1.65; }
+button, input, select, textarea { font: inherit; }
+button { color: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .42; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 3px; }
+img { display: block; max-width: 100%; }
+h1, h2, h3, p { margin-top: 0; }
+::selection { color: var(--ink-0); background: var(--sage-1); }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklch, var(--ink-1) 28%, transparent); border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
