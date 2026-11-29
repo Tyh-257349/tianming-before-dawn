@@ -26,6 +26,22 @@
 .resume-button:hover { color: var(--cinnabar); }
 .title-footer { position: absolute; z-index: 1; bottom: 0; left: 0; right: 0; padding: 22px clamp(20px, 5vw, 72px); display: flex; justify-content: space-between; color: var(--ink-2); font-size: 12px; letter-spacing: .1em; }
 
+/* Story premise before role selection */
+.prologue-screen { min-height: 100dvh; padding-bottom: 64px; }
+.prologue-sheet { max-width: 960px; margin: 0 auto; padding: clamp(40px, 6vw, 72px) clamp(20px, 5vw, 64px); }
+.prologue-sheet h1 { margin: 12px 0 30px; font-family: "STSong", "SimSun", serif; font-size: clamp(38px, 5vw, 62px); font-weight: 500; line-height: 1.35; }
+.prologue-story { max-width: 75ch; }
+.prologue-story p { margin: 0 0 18px; color: var(--ink-1); font-size: 16px; line-height: 1.85; }
+.prologue-story strong { color: var(--ink-0); font-weight: 600; }
+.prologue-stakes { margin: 30px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink-1); border-bottom: 1px solid var(--border); }
+.prologue-stakes section { padding: 20px 18px 20px 0; }
+.prologue-stakes section + section { padding-left: 18px; border-left: 1px solid var(--border); }
+.prologue-stakes strong { color: var(--cinnabar); font-size: 15px; }
+.prologue-stakes p { margin: 8px 0 0; color: var(--ink-1); font-size: 13px; line-height: 1.75; }
+.prologue-deadline { margin: 0 0 26px; padding: 18px 20px; background: var(--paper-1); }
+.prologue-deadline span { color: var(--cinnabar); font-size: 12px; letter-spacing: .08em; }
+.prologue-deadline p { margin: 7px 0 0; color: var(--ink-1); font-size: 14px; line-height: 1.75; }
+
 /* One-click role selection */
 .select-screen { min-height: 100dvh; padding-bottom: 64px; }
 .simple-header { min-height: 72px; padding: 12px clamp(16px, 4vw, 56px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid var(--border); font-size: 13px; }
@@ -355,6 +371,7 @@
 .flow-row > header span { color: var(--cinnabar); font-size: 12px; }
 .flow-row > header b { color: var(--ink-2); font-size: 11px; font-weight: 400; }
 .flow-row > p { margin: 10px 0 12px; }
+.flow-row > p.flow-purpose { margin: -4px 0 12px; color: var(--ink-2); font-size: 12px; line-height: 1.7; }
 .flow-row > div { display: grid; gap: 7px; }
 .flow-row button { min-height: 46px; padding: 9px 12px; text-align: left; }
 .lock-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -477,6 +494,10 @@
 .ending-copy h2 { margin-bottom: 26px; color: var(--ink-1); font-size: 17px; font-weight: 500; }
 .ending-copy > p { max-width: 65ch; }
 .ending-copy .action-result { color: var(--cinnabar); font-size: 14px; }
+.ending-recap { margin: 24px 0; border-top: 1px solid var(--ink-1); border-bottom: 1px solid var(--border); }
+.ending-recap summary { min-height: 48px; display: flex; align-items: center; color: var(--ink-0); font-size: 14px; font-weight: 600; cursor: pointer; }
+.ending-recap > div { padding: 0 0 16px; }
+.ending-recap p { margin: 0 0 12px; color: var(--ink-1); font-size: 13px; line-height: 1.8; }
 .role-ending { margin: 24px 0; padding: 18px 0; border-top: 1px solid var(--ink-1); border-bottom: 1px solid var(--border); }
 .role-ending span { color: var(--ink-2); font-size: 12px; }
 .role-ending p { margin: 10px 0 0; }
@@ -522,6 +543,15 @@
   .title-footer { padding: 16px 20px; flex-direction: column; gap: 4px; }
   .simple-header { grid-template-columns: 1fr auto; }
   .simple-header > :last-child { display: none; }
+  .prologue-screen { padding-bottom: 32px; }
+  .prologue-sheet { padding: 32px 20px; }
+  .prologue-sheet h1 { margin-bottom: 24px; font-size: 37px; }
+  .prologue-story p { font-size: 16px; line-height: 1.8; }
+  .prologue-stakes { grid-template-columns: 1fr; }
+  .prologue-stakes section { padding: 16px 0; }
+  .prologue-stakes section + section { padding-left: 0; border-top: 1px solid var(--border); border-left: 0; }
+  .prologue-deadline { padding: 16px; }
+  .prologue-sheet .primary-button { width: 100%; padding: 12px 16px; }
   .select-intro { padding: 32px 20px 22px; }
   .select-intro h1 { font-size: 37px; }
   .role-grid { grid-template-columns: 1fr; padding: 0 16px; gap: 10px; }

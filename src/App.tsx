@@ -7,10 +7,10 @@ import Final, { type EndingResult } from './game/Final'
 import Reasoning from './game/Reasoning'
 import Confrontation from './game/Confrontation'
 import ClueInspection from './game/ClueInspection'
-import { playEnvironment, playSound, setSoundEnabled, startMusic, stopEnvironment, type MusicId } from './game/sound'
+import { playEnvironment, playSound, playSpecialMusic, playStinger, setSoundEnabled, startEndingMusic, startMusic, startOpeningMusic, stopEnvironment, type MusicId } from './game/sound'
 import './App.css'
 
-type Screen = 'title' | 'select' | 'game' | 'final' | 'ending'
+type Screen = 'title' | 'prologue' | 'select' | 'game' | 'final' | 'ending'
 type Overlay = 'notebook' | 'map' | 'people' | 'dialogue' | 'evidence' | 'clue' | 'observation' | 'puzzle' | 'memory' | 'history' | 'help' | 'sound' | 'reasoning' | 'confrontation' | 'choice' | null
 type ChatItem = { speaker: string; text: string; player?: boolean }
 type ChoiceKind = 'zhou' | 'gu'
@@ -26,7 +26,22 @@ const musicOptions: { id: MusicId; title: string; type: string; description: str
   { id: 'ink', title: '油墨与脚步', type: '低音脉冲 · 冷钢琴', description: '节奏更紧张，适合搜证与还原密室。' },
   { id: 'dawn', title: '长街将明', type: '弦乐 · 笛音', description: '悲凉里带一点希望，更靠近家国与告别。' },
 ]
-const puzzleNames: Record<PuzzleId, string> = { oil: '油印拼版', list: '名单流转', lock: '密室还原', book: '国文课本', time: '行动窗口' }
+const puzzleNames: Record<PuzzleId, string> = { oil: '油印拼版', list: '名单流转', lock: '密室还原', book: '国文课本', time: '命案行动窗口' }
+
+function resolveMemoryChoices(
+  roleId: RoleId,
+  act: number,
+  memory: (typeof roleMemories)[RoleId][number],
+  cooperation: { zhou: boolean; gu: boolean },
+): (typeof roleMemories)[RoleId][number]['choices'] {
+  if (roleId !== 'chen' || act !== 2) return memory.choices
+  return cooperation.zhou
+    ? [memory.choices[0], { label: '等证词说完，再谈朋友之间的事', response: '你没有急着原谅，也没有拒绝以后把话说清楚。' }]
+    : [
+        { label: '承认施压并没有换来真相', response: '你开始分清，让人害怕和让人承担并不是一回事。' },
+        { label: '把没说出口的问题留到以后', response: '你不假装这段友情已经修复，只把仍需回答的事记下来。' },
+      ]
+}
 
 function App() {
   const [screen, setScreen] = useState<Screen>('title')
@@ -75,22 +90,18 @@ function App() {
   const currentClue = clues.find(c => c.id === activeClue)
   const availableNpcs = roles.filter(r => r.id !== roleId)
   const baseMemory = role ? roleMemories[role.id].find(m => m.act === act) : undefined
+  const chenDeliveryMemory = '你想起 21:40 自己按校长室的安全登记通知，亲手把六页名册交给周鹤年。当时你以为这是外出登记与紧急联络所需，如今必须看清自己的交件造成了什么。'
   const currentMemory = baseMemory && role?.id === 'chen' && act === 2
     ? {
         ...baseMemory,
-        text: conversations.includes('2:zhou:陈行简的学费是你交的吗？')
+        text: `${chenDeliveryMemory}${conversations.includes('2:zhou:陈行简的学费是你交的吗？')
           ? cooperation.zhou
             ? '学费的事已经问清楚，周慎之也愿意完整说明名单。他没有拿资助替自己求情，你也不必用感激抵销怀疑。'
             : '学费问清楚了，可抄件与身份被公开后，周慎之不再愿意完整说明。感激、羞辱和愤怒挤在同一页上，没有哪一句能替另一句收尾。'
           : cooperation.zhou
             ? '你仍不知道那笔学费是谁交的。周慎之愿意完整说明名单，却没有拿任何私交替自己求情。你们把仍未问出口的事留到了证词之后。'
-            : '你没有问学费，也把抄件和他的身份一起公开了。周慎之不再愿意完整说明。压力留下了，朋友究竟还藏着什么，你仍不知道。',
-        choices: cooperation.zhou
-          ? [baseMemory.choices[0], { label: '等证词说完，再谈朋友之间的事', response: '你没有急着原谅，也没有拒绝以后把话说清楚。' }] as [typeof baseMemory.choices[0], typeof baseMemory.choices[1]]
-          : [
-              { label: '承认施压并没有换来真相', response: '你开始分清，让人害怕和让人承担并不是一回事。' },
-              { label: '把没说出口的问题留到以后', response: '你不假装这段友情已经修复，只把仍需回答的事记下来。' },
-            ],
+            : '你没有问学费，也把抄件和他的身份一起公开了。周慎之不再愿意完整说明。压力留下了，朋友究竟还藏着什么，你仍不知道。'}`,
+        choices: resolveMemoryChoices(role.id, act, baseMemory, cooperation),
       }
     : baseMemory
   const timeText = useMemo(() => {
@@ -143,6 +154,11 @@ function App() {
     setScreen('game'); setOverlay('notebook'); setHasSave(true); setEnding(null); setInput(''); setPresenting(false)
     startMusic(musicId); playSound('paper')
   }
+  const closeNotebook = () => {
+    setOverlay(null)
+    playStinger('close')
+    playSpecialMusic('printNight')
+  }
   const resume = () => {
     const raw = localStorage.getItem(SAVE_KEY)
     if (!raw) return
@@ -156,7 +172,9 @@ function App() {
       setMemorySelections(data.memorySelections ?? {}); setCooperation(data.cooperation ?? { zhou: false, gu: false }); setDecisions(data.decisions ?? [])
       const first = roles.find(r => r.id !== data.roleId)!
       setNpcId(first.id); setChat([{ speaker: first.name, text: first.statement }]); setScreen('game'); setOverlay(null)
-      startMusic(musicId)
+      const resumedMusic: MusicId = data.act === 1 ? 'lamp' : data.act === 2 ? 'ink' : 'dawn'
+      setMusicId(resumedMusic)
+      startMusic(resumedMusic)
     } catch { localStorage.removeItem(SAVE_KEY); setHasSave(false) }
   }
   useEffect(() => {
@@ -234,9 +252,14 @@ function App() {
   }
   const openPuzzle = (id: PuzzleId) => { setActivePuzzle(id); setOverlay('puzzle'); playSound('paper') }
   const completePuzzle = (id: PuzzleId, extra?: string[]) => {
-    if (!done.includes(id)) setDone(old => [...old, id])
+    const firstCompletion = !done.includes(id)
+    if (firstCompletion) setDone(old => [...old, id])
     if (extra) setFound(old => Array.from(new Set([...old, ...extra])))
-    setMinutes(m => m + 8); notify(`${puzzleNames[id]}已完成，新的内容已写入手记`); playSound('clue')
+    setMinutes(m => m + 8)
+    notify(id === 'list' ? '三段去向已还原：部分信息先泄露，原件随后离开校长室，门房收到教职页。原件下落仍待查。' : `${puzzleNames[id]}已完成，新的内容已写入手记`)
+    playSound('clue')
+    if (firstCompletion && id === 'lock') playSpecialMusic('latch')
+    if (firstCompletion && id === 'book') playSpecialMusic('letter')
   }
   const markConversation = (question?: string) => {
     const key = `${act}:${npc.id}${question ? `:${question}` : ''}`
@@ -301,20 +324,25 @@ function App() {
     if (memoryPicked === null) return
     if (act < 3) {
       const next = act + 1
+      const nextMusic: MusicId = next === 2 ? 'ink' : 'dawn'
       setAct(next); setScene(next === 2 ? 'office' : 'library'); setMinutes(next === 2 ? 80 : 200); setOverlay(null)
+      setMusicId(nextMusic); localStorage.setItem('tianming-music', nextMusic); startMusic(nextMusic)
       notify(`进入第${next}幕 · ${actInfo[next - 1].title}`)
-    } else { setScreen('final'); setOverlay(null) }
+    } else {
+      setScreen('final'); setOverlay(null); startMusic('dawn'); playStinger('door')
+    }
     playSound('step')
   }
   const finish = (result: EndingResult, action: string) => {
     setEnding(result); setLastAction(action); setScreen('ending'); setOverlay(null)
     localStorage.removeItem(SAVE_KEY); setHasSave(false); playSound('choice')
+    startEndingMusic(result.title === '长街既明' ? 'ending' : 'unresolved')
   }
   const cluePuzzle = (id: string): PuzzleId | undefined => {
     if (id === 'B08') return 'oil'
     if (act >= 2 && ['A04', 'A05', 'B05', 'C08'].includes(id)) return 'lock'
     if (id === 'C02') return 'book'
-    if (act >= 2 && ['B01', 'B02', 'C03'].includes(id)) return 'list'
+    if (act >= 2 && ['B01', 'B02', 'B03', 'C03'].includes(id)) return 'list'
     return undefined
   }
   const sceneClues = clues.filter(c => c.scene === scene && c.act <= act && (!['C03', 'C04'].includes(c.id) || done.includes('book')))
@@ -323,14 +351,35 @@ function App() {
     <img className="full-bg" src="./images/gate.webp" alt="清晨前的北平校园与长街" /><div className="title-wash" />
     <header className="title-header"><span>单人网页解谜剧本杀</span><button className="text-button paper-chip" onClick={() => setOverlay('history')}><History size={16} />历史说明</button></header>
     <section className="title-copy"><p className="era">1935 年 12 月 9 日 · 北平</p><h1>天明以前</h1><p className="title-sub">一名真人，五名可询问角色。<br />这一次，不是点击菜单，而是亲手推开每一扇门。</p>
-      <button className="primary-button enter" onClick={() => { setScreen('select'); startMusic(musicId); playSound('step') }}>进入那个夜晚<ArrowRight size={18} /></button>
+      <button className="primary-button enter" onClick={() => { setScreen('prologue'); startOpeningMusic(); playStinger('enter'); playSound('step') }}>进入那个夜晚<ArrowRight size={18} /></button>
       {hasSave && <button className="resume-button" onClick={resume}><Save size={15} />继续上次调查</button>}
     </section><footer className="title-footer"><span>纸 · 门 · 天明</span><span>虚构人物与案件，不改写真实历史</span></footer>
     {overlay === 'history' && <Sheet title="历史与虚构的边界" onClose={() => setOverlay(null)}><p>1935 年，东北已经沦陷四年，日本侵略势力继续向华北扩张。同年 12 月 9 日，北平学生走上街头，反对日本侵略和“华北自治”阴谋。</p><p>本游戏的学校、人物和命案均为虚构。玩家不扮演真实历史人物，也不能改变真实历史。你经历的是大时代中，一群虚构青年的夜晚。</p></Sheet>}
   </main>
 
+  if (screen === 'prologue') return <main className="prologue-screen paper-grid">
+    <header className="simple-header"><button className="text-button" onClick={() => setScreen('title')}><ArrowLeft size={16} />返回标题</button><span>故事前情</span><span>12 月 8 日深夜 · 北平</span></header>
+    <section className="prologue-sheet">
+      <p className="era">1935 年 12 月 8 日深夜 · 北平</p>
+      <h1>有人死在门内，<br />但有些名字不能走到门外。</h1>
+      <div className="prologue-story">
+        <p><strong>第二天清晨，学生准备走上街头。</strong>为了彼此联络，他们整理过名册，上面写着姓名、联络方式和集合顺序。这样的纸一旦落入不该拿到它的人手里，名单上的学生就可能暴露，清晨的行动也可能被提前阻拦。</p>
+        <p><strong>陆静川是你们的国文教师，也是陆清和的父亲。</strong>他没收过学生的告同学书，又劝阻大家出门，许多学生因此不信任他。与此同时，他又能接触校长室暂存的学生名册。</p>
+        <p><strong>12 月 9 日 00:10，值夜门房巡到印刷室，发现门从里面闩着，连续敲门也无人应答。</strong>门房叫来熟悉门锁和油印机的顾延年，两人破门后，发现陆静川已经死亡。油灯翻倒，油印机的金属摇柄不见了。表面看来，这像是一场意外；但学生名册也在这一夜失去了去向。</p>
+        <p>你们不是被请来的侦探。你们是他的学生、女儿、朋友和受过他帮助的人，也是名单泄露后可能受到伤害的人。</p>
+      </div>
+      <div className="prologue-stakes" aria-label="这一夜必须查清的三件事">
+        <section><strong>他因何而死</strong><p>油灯事故能否解释死亡？真正的致命伤在哪里？</p></section>
+        <section><strong>名册去了哪里</strong><p>哪些信息已经泄露，完整原件又被谁登记领出？</p></section>
+        <section><strong>谁来承担</strong><p>谁愿意说出知道的事，公开真相时又要保护谁？</p></section>
+      </div>
+      <div className="prologue-deadline"><span>12 月 9 日 06:00 · 校门开启</span><p>在那以前，查清死亡与名单。查明真相以后，还要决定哪些内容可以公开，哪些名字必须被保护。</p></div>
+      <button className="primary-button" onClick={() => { setScreen('select'); playSound('step') }}>带着这些问题，选择你的角色<ArrowRight size={18} /></button>
+    </section>
+  </main>
+
   if (screen === 'select') return <main className="select-screen paper-grid">
-    <header className="simple-header"><button className="text-button" onClick={() => setScreen('title')}><ArrowLeft size={16} />返回</button><span>选择你的角色</span><span>点选后立即进入故事</span></header>
+    <header className="simple-header"><button className="text-button" onClick={() => setScreen('prologue')}><ArrowLeft size={16} />返回前情</button><span>选择你的角色</span><span>点选后立即进入故事</span></header>
     <section className="select-intro"><p>你不是故事之外的侦探</p><h1>你带着谁的记忆，<br />走进这个夜晚？</h1><p>不必再次确认。点选角色，翻开属于你的随身手记。</p></section>
     <section className="role-grid">{roles.map((r, index) => <button key={r.id} className="role-card" onClick={() => startRole(r.id)} aria-label={`以${r.name}进入故事`}>
       <span className="role-index">{String(index + 1).padStart(2, '0')}</span><div><h2>{r.name}<small>{r.age} 岁</small></h2><p>{r.identity}</p><span>{r.summary}</span></div><span className="role-enter">翻开手记<ArrowRight size={17} /></span>
@@ -339,10 +388,18 @@ function App() {
 
   if (screen === 'ending') {
     if (!ending) return null
+    const roleEnding = role?.id === 'zhou' && !cooperation.zhou
+      ? '你最终没有在完整证词末尾签名。七人抄件已经摆在众人面前，你仍需要决定，下一次能不能先说出自己知道的部分。'
+      : role?.ending
     return <main className="ending-screen"><img className="full-bg" src="./images/dawn.webp" alt="天明后的长街与打开的校门" /><div className="ending-wash" />
-      <section className="ending-copy"><p className="era">十二月九日 · 06:00</p><h1>{ending.title}</h1><h2>{ending.subtitle}</h2><p>{ending.text}</p><p className="action-result">{lastAction === 'walk' ? '你选择推开校门，走向长街。' : '你选择留下，让证据安全地等待下一个人。'}</p>
+      <section className="ending-copy"><p className="era">12 月 9 日 · 06:00</p><h1>{ending.title}</h1><h2>{ending.subtitle}</h2><p>{ending.text}</p><p className="action-result">{lastAction === 'walk' ? '你选择推开校门，走向长街。' : '你选择留下，让证据安全地等待下一个人。'}</p>
+        <details className="ending-recap" open><summary>幕后真相 · 四步看懂完整案件</summary><div><p>以下是这一夜的完整事实，不代表你的本局选择已经证明了全部内容；本局实际证明范围见下方结果。</p><p><strong>第一步 · 12 月 8 日 21:00｜部分信息泄露</strong><br />周慎之为了替朋友斡旋，把七人抄件交给父亲，七名学生的姓名与两个联络时间因此提前泄露。他以为这样能保护朋友，却仍必须承担交件的责任；这与杀人不是同一件事。</p><p><strong>第二步 · 12 月 8 日 21:40—22:50｜完整名册的交接与领出</strong><br />周鹤年以校长室名义，称名册用于次日学生外出登记、随行教师安排与紧急联络；21:40，自治会值勤学生陈行简据此送交六页完整名册，周鹤年签收后暂存校长室。陆静川为了让学生名册脱离校长室控制，在 22:50 登记领出六页原件；教职页留在校长室，仅作次日随行教师与紧急联络登记。随后他把原件藏进女儿的国文课本。他准备与学生同行，却没有向学生和女儿解释，保护也因此留下了误解与伤害。</p><p><strong>第三步 · 12 月 8 日 22:52｜复核发现；22:55｜约见</strong><br />周鹤年复核时发现六页原件不见，决定追回名册。他所谓“以名册换暂安”，只是他准备把学生姓名交给来校巡警，并期待以此换取学校暂不被搜查、封校和学生暂不被集中带走；没有证据证明巡警作出过正式承诺。22:55，他让不知情的沈书宁送出约见纸条，把陆静川带回印刷室。陆静川拒绝交还原件，并表示天亮后会公开名单交易；周鹤年因此从追回原件转为阻止事情暴露，用拆下的油印机摇柄行凶，再以双股棉线布置密室。</p><p><strong>第四步 · 12 月 8 日 23:40—23:50｜目击与送件</strong><br />23:40，顾延年看见周鹤年离开印刷室方向；23:50，周鹤年明知只剩教职页，仍谎称学生名册还需核对，先把教职随行登记送到门房拖延，准备继续寻找原件。纸页只被证明送到门房，并未证明已经转交巡警。</p><p>泄露名单、递出纸条、因恐惧沉默和故意杀人，是不同的行为，也对应不同的责任。真相需要证据来证明，名单上的人则需要在真相公开时继续被保护。</p></div></details>
         <div className="ending-outcomes" aria-label="这一夜的三个结果"><section><span>案件证明</span><strong>{ending.caseLevel}</strong><p>{ending.caseDetail}</p></section><section><span>学生信息</span><strong>{ending.namesLevel}</strong><p>{ending.namesDetail}</p></section><section><span>人物承担</span><strong>{ending.peopleLevel}</strong><p>{ending.peopleDetail}</p></section></div>
-        {role && <><div className="role-ending"><span>{role.name} · 人物尾声</span><p>{role.ending}</p></div><div className="journey-choices"><h3>这一夜，你留下的三句话</h3>{roleMemories[role.id].map(memory => <p key={memory.act}><span>第{memory.act}幕</span>{memory.choices[memorySelections[`${role.id}-${memory.act}`] ?? 0].label}</p>)}</div></>}
+        {role && <><div className="role-ending"><span>{role.name} · 人物尾声</span><p>{roleEnding}</p></div><div className="journey-choices"><h3>这一夜，你留下的三句话</h3>{roleMemories[role.id].map(memory => {
+          const choices = resolveMemoryChoices(role.id, memory.act, memory, cooperation)
+          const selected = memorySelections[`${role.id}-${memory.act}`] ?? 0
+          return <p key={memory.act}><span>第{memory.act}幕</span>{choices[selected].label}</p>
+        })}</div></>}
         <div className="ending-actions"><button className="primary-button" onClick={() => startRole(roleId ?? 'chen')}>以此角色重开<RotateCcw size={16} /></button><button className="text-button" onClick={() => { setRoleId(null); setScreen('select') }}>选择另一段记忆</button></div>
       </section><footer className="history-note">1935 年 12 月 9 日，北平学生举行抗日救国示威游行。游戏人物与案件均为虚构。</footer>
     </main>
@@ -372,7 +429,7 @@ function App() {
 
     <nav className="game-dock" aria-label="调查功能"><button onClick={() => setOverlay('map')}><MapIcon size={20} /><span>场景</span></button><button onClick={() => setOverlay('people')}><MessageCircle size={20} /><span>人物</span></button><button onClick={() => setOverlay('evidence')}><BookOpen size={20} /><span>手记</span><small>{found.length}</small></button></nav>
 
-    {overlay === 'notebook' && role && <Sheet title="你的随身手记" subtitle={`${role.name} · ${role.identity}`} onClose={() => setOverlay(null)} className="notebook-sheet"><div className="notebook-paper"><p className="handwritten">十二月八日，夜。</p><dl><dt>只有你知道的事</dt><dd>{role.secret}</dd><dt>这一夜，你必须面对</dt><dd>{role.task}</dd></dl><blockquote>{role.quote}</blockquote><p className="notebook-tip">你不是一个置身事外的侦探。你说的每一句话，都可能改变自己与朋友、家人之间的关系。</p><button className="primary-button" onClick={() => { setOverlay(null); playSound('step') }}>合上手记，走进印刷室<ArrowRight size={17} /></button></div></Sheet>}
+    {overlay === 'notebook' && role && <Sheet title="你的随身手记" subtitle={`${role.name} · ${role.identity}`} onClose={closeNotebook} className="notebook-sheet"><div className="notebook-paper"><p className="handwritten">十二月八日，夜。</p><dl><dt>只有你知道的事</dt><dd>{role.secret}</dd><dt>这一夜，你必须面对</dt><dd>{role.task}</dd></dl><blockquote>{role.quote}</blockquote><p className="notebook-tip">你不是一个置身事外的侦探。你说的每一句话，都可能改变自己与朋友、家人之间的关系。</p><button className="primary-button" onClick={closeNotebook}>合上手记，走进印刷室<ArrowRight size={17} /></button></div></Sheet>}
 
     {overlay === 'map' && <Sheet title="校园里，还有哪些地方没查？" subtitle="切换地点不会丢失调查进度" onClose={() => setOverlay(null)} className="wide-sheet"><div className="map-grid">{scenes.map(item => { const unlocked = item.act <= act; const remaining = clues.filter(c => c.scene === item.id && c.act <= act && !found.includes(c.id)).length; return <button key={item.id} className={`map-card ${scene === item.id ? 'current' : ''}`} disabled={!unlocked} onClick={() => { setScene(item.id); setOverlay(null); playSound('step') }}><img src={sceneDetails[item.id].image} alt="" /><div><span>{unlocked ? (scene === item.id ? '当前位置' : `第${item.act}幕开放`) : `第${item.act}幕开放`}</span><h3>{item.name}</h3><p>{unlocked ? (remaining ? `${remaining} 处尚未调查` : '这里已经仔细查过') : '继续当前故事后解锁'}</p></div></button> })}</div></Sheet>}
 
@@ -389,7 +446,7 @@ function App() {
 
     {overlay === 'clue' && currentClue && <Sheet title={currentClue.title} subtitle={`${currentClue.id} · ${currentClue.chain} · ${scenes.find(s => s.id === currentClue.scene)?.name}`} onClose={closeClue} className="clue-sheet inspection-sheet"><div className="clue-discovery">{newDiscovery === currentClue.id && <div className="new-discovery-banner" role="status"><Check size={17} /><span><strong>新发现 · 已收入随身手记</strong><small>返回场景后，这个调查点会标记为可复查。</small></span></div>}<ClueInspection key={currentClue.id} clue={currentClue} /><p>{currentClue.text}</p><small>{newDiscovery === currentClue.id ? `新记录 ${currentClue.id} 已保存，可继续放大查验。` : '这条记录已经夹进你的随身手记。'}</small>{cluePuzzle(currentClue.id) && <button className="puzzle-link" onClick={() => openPuzzle(cluePuzzle(currentClue.id)!)}><PuzzleIcon size={18} /><span><strong>这件物证还需要进一步处理</strong><small>打开{puzzleNames[cluePuzzle(currentClue.id)!]}</small></span><ArrowRight size={17} /></button>}<button className="primary-button" onClick={closeClue}>记下，继续调查<ArrowRight size={16} /></button></div></Sheet>}
 
-    {overlay === 'sound' && <Sheet title="声音与背景音乐" subtitle="点一首试听，最后停留的曲目就是你的选择" onClose={() => setOverlay(null)} className="sound-sheet"><div className="sound-panel"><button className="sound-master" onClick={toggleSound}><span className="sound-master-icon">{soundOn ? <Volume2 size={20} /> : <VolumeX size={20} />}</span><span><strong>{soundOn ? '声音已开启' : '声音已关闭'}</strong><small>背景音乐、环境音与操作音效</small></span><b>{soundOn ? '关闭' : '开启'}</b></button><div className="music-options"><h3>三种夜晚<small>每首约 32 秒，自动低音量循环</small></h3>{musicOptions.map(item => <button key={item.id} data-music={item.id} className={musicId === item.id ? 'selected' : ''} onClick={() => chooseMusic(item.id)}><span className="music-play">{musicId === item.id && soundOn ? <Volume2 size={18} /> : <Play size={17} />}</span><span className="music-copy"><strong>{item.title}</strong><small>{item.type}</small><span>{item.description}</span></span><b>{musicId === item.id ? (soundOn ? '正在播放' : '已选择') : '试听'}</b></button>)}</div><p className="sound-tip"><Headphones size={17} />场景里的耳机标记对应独立环境音；普通操作统一使用轻纸张音效。</p></div></Sheet>}
+    {overlay === 'sound' && <Sheet title="声音与背景音乐" subtitle="点一首试听，最后停留的曲目就是你的选择" onClose={() => setOverlay(null)} className="sound-sheet"><div className="sound-panel"><button className="sound-master" onClick={toggleSound}><span className="sound-master-icon">{soundOn ? <Volume2 size={20} /> : <VolumeX size={20} />}</span><span><strong>{soundOn ? '声音已开启' : '声音已关闭'}</strong><small>背景音乐、环境音与操作音效</small></span><b>{soundOn ? '关闭' : '开启'}</b></button><div className="music-options"><h3>三种夜晚<small>每首约 60 秒，自动低音量循环</small></h3>{musicOptions.map(item => <button key={item.id} data-music={item.id} className={musicId === item.id ? 'selected' : ''} onClick={() => chooseMusic(item.id)}><span className="music-play">{musicId === item.id && soundOn ? <Volume2 size={18} /> : <Play size={17} />}</span><span className="music-copy"><strong>{item.title}</strong><small>{item.type}</small><span>{item.description}</span></span><b>{musicId === item.id ? (soundOn ? '正在播放' : '已选择') : '试听'}</b></button>)}</div><p className="sound-tip"><Headphones size={17} />场景里的耳机标记对应独立环境音；普通操作统一使用轻纸张音效。</p></div></Sheet>}
 
     {overlay === 'observation' && <Sheet title={sceneDetail.observationPoint.label} subtitle={`${currentScene.name} · 闭上眼，听清这个夜晚`} onClose={closeObservation}><div className="observation-copy listening-copy"><div className={`listening-visual ${listening ? 'active' : ''}`}><Headphones size={28} /><span><i /><i /><i /><i /></span></div><small className="listening-status">{listening ? '正在聆听 · 12 秒环境音' : '这一段已经听完，可以再听一遍'}</small><p>{sceneDetail.observation}</p><div className="listening-actions"><button className="text-button" onClick={observe}><RotateCcw size={15} />再听一遍</button><button className="text-button" onClick={closeObservation}>回到眼前<ArrowRight size={15} /></button></div></div></Sheet>}
 

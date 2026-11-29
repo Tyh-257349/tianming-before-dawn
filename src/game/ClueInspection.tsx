@@ -3,6 +3,12 @@ import { ArrowLeftRight, RotateCcw, ScanSearch, ZoomIn, ZoomOut } from 'lucide-r
 import type { Clue } from './data'
 import { clueInspections } from './inspection'
 
+const revisedImages: Record<string, string> = {
+  A03: 'A03-revised',
+  A06: 'A06-revised',
+  B01: 'B01-revised',
+}
+
 export default function ClueInspection({ clue }: { clue: Clue }) {
   const inspection = clueInspections[clue.id]
   const [scale, setScale] = useState(1)
@@ -72,7 +78,7 @@ export default function ClueInspection({ clue }: { clue: Clue }) {
     {face === 'front' ? <>
       <figure ref={viewportRef} tabIndex={0} aria-label={`${clue.title}查验图像；放大后可拖动，或用方向键移动`} style={{ aspectRatio: clue.id === 'C02' ? '1024 / 540' : '1024 / 704' }} className={`clue-closeup inspection-viewport ${scale > 1 ? 'is-zoomed' : ''}`} onKeyDown={handleKeys} onPointerDown={startDrag} onPointerMove={drag} onPointerUp={endDrag} onPointerCancel={endDrag}>
         <div className="inspection-transform" style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}>
-          <img src={`./images/clues/${clue.id}.webp`} alt={`${clue.title}物证特写，可放大并点击细节标记`} draggable="false" />
+          <img src={`./images/clues/${revisedImages[clue.id] ?? clue.id}.webp`} alt={`${clue.title}物证特写，可放大并点击细节标记`} draggable="false" />
           {inspection.details.map((item, index) => <button type="button" key={item.label} className={`inspection-point ${activeDetail === index ? 'selected' : ''}`} style={{ left: `${item.x}%`, top: `${item.y}%`, transform: `translate(-50%, -50%) scale(${1 / scale})` }} aria-label={`查验细节：${item.label}`} aria-pressed={activeDetail === index} onPointerDown={event => event.stopPropagation()} onClick={() => setActiveDetail(index)}><span>{index + 1}</span></button>)}
         </div>
         <figcaption><ScanSearch size={14} />正面查验 · 点击编号核对局部</figcaption>
