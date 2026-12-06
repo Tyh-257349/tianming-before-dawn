@@ -27,6 +27,14 @@ const musicOptions: { id: MusicId; title: string; type: string; description: str
   { id: 'dawn', title: '长街将明', type: '弦乐 · 笛音', description: '悲凉里带一点希望，更靠近家国与告别。' },
 ]
 const puzzleNames: Record<PuzzleId, string> = { oil: '油印拼版', list: '名单流转', lock: '密室还原', book: '国文课本', time: '命案行动窗口' }
+const rolePortraits: Record<RoleId, string> = {
+  chen: './images/portraits/chen.webp',
+  zhou: './images/portraits/zhou.webp',
+  gu: './images/portraits/gu.webp',
+  lu: './images/portraits/lu.webp',
+  lin: './images/portraits/lin.webp',
+  shen: './images/portraits/shen.webp',
+}
 
 function resolveMemoryChoices(
   roleId: RoleId,
@@ -382,7 +390,8 @@ function App() {
     <header className="simple-header"><button className="text-button" onClick={() => setScreen('prologue')}><ArrowLeft size={16} />返回前情</button><span>选择你的角色</span><span>点选后立即进入故事</span></header>
     <section className="select-intro"><p>你不是故事之外的侦探</p><h1>你带着谁的记忆，<br />走进这个夜晚？</h1><p>不必再次确认。点选角色，翻开属于你的随身手记。</p></section>
     <section className="role-grid">{roles.map((r, index) => <button key={r.id} className="role-card" onClick={() => startRole(r.id)} aria-label={`以${r.name}进入故事`}>
-      <span className="role-index">{String(index + 1).padStart(2, '0')}</span><div><h2>{r.name}<small>{r.age} 岁</small></h2><p>{r.identity}</p><span>{r.summary}</span></div><span className="role-enter">翻开手记<ArrowRight size={17} /></span>
+      <span className="role-portrait" aria-hidden="true"><img src={rolePortraits[r.id]} alt="" loading="lazy" decoding="async" /></span>
+      <div className="role-copy"><span className="role-index">{String(index + 1).padStart(2, '0')}</span><h2>{r.name}<small>{r.age} 岁</small></h2><p className="role-identity">{r.identity}</p><span className="role-summary">{r.summary}</span><span className="role-enter">翻开手记<ArrowRight size={17} /></span></div>
     </button>)}</section>
   </main>
 
