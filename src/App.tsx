@@ -7,6 +7,7 @@ import Final, { type EndingResult } from './game/Final'
 import Reasoning from './game/Reasoning'
 import Confrontation from './game/Confrontation'
 import ClueInspection from './game/ClueInspection'
+import RescueEpilogue from './game/RescueEpilogue'
 import { playEnvironment, playSound, playSpecialMusic, playStinger, setSoundEnabled, startEndingMusic, startMusic, startOpeningMusic, stopEnvironment, type MusicId } from './game/sound'
 import './App.css'
 
@@ -404,11 +405,12 @@ function App() {
       <section className="ending-copy"><p className="era">12 月 9 日 · 06:00</p><h1>{ending.title}</h1><h2>{ending.subtitle}</h2><p>{ending.text}</p><p className="action-result">{lastAction === 'walk' ? '你选择推开校门，走向长街。' : '你选择留下，让证据安全地等待下一个人。'}</p>
         <details className="ending-recap" open><summary>幕后真相 · 四步看懂完整案件</summary><div><p>以下是这一夜的完整事实，不代表你的本局选择已经证明了全部内容；本局实际证明范围见下方结果。</p><p><strong>第一步 · 12 月 8 日 21:00｜部分信息泄露</strong><br />周慎之为了替朋友斡旋，把七人抄件交给父亲，七名学生的姓名与两个联络时间因此提前泄露。他以为这样能保护朋友，却仍必须承担交件的责任；这与杀人不是同一件事。</p><p><strong>第二步 · 12 月 8 日 21:40—22:50｜完整名册的交接与领出</strong><br />周鹤年以校长室名义，称名册用于次日学生外出登记、随行教师安排与紧急联络；21:40，自治会值勤学生陈行简据此送交六页完整名册，周鹤年签收后暂存校长室。陆静川为了让学生名册脱离校长室控制，在 22:50 登记领出六页原件；教职页留在校长室，仅作次日随行教师与紧急联络登记。随后他把原件藏进女儿的国文课本。他准备与学生同行，却没有向学生和女儿解释，保护也因此留下了误解与伤害。</p><p><strong>第三步 · 12 月 8 日 22:52｜复核发现；22:55｜约见</strong><br />周鹤年复核时发现六页原件不见，决定追回名册。他所谓“以名册换暂安”，只是他准备把学生姓名交给来校巡警，并期待以此换取学校暂不被搜查、封校和学生暂不被集中带走；没有证据证明巡警作出过正式承诺。22:55，他让不知情的沈书宁送出约见纸条，把陆静川带回印刷室。陆静川拒绝交还原件，并表示天亮后会公开名单交易；周鹤年因此从追回原件转为阻止事情暴露，用拆下的油印机摇柄行凶，再以双股棉线布置密室。</p><p><strong>第四步 · 12 月 8 日 23:40—23:50｜目击与送件</strong><br />23:40，顾延年看见周鹤年离开印刷室方向；23:50，周鹤年明知只剩教职页，仍谎称学生名册还需核对，先把教职随行登记送到门房拖延，准备继续寻找原件。纸页只被证明送到门房，并未证明已经转交巡警。</p><p>泄露名单、递出纸条、因恐惧沉默和故意杀人，是不同的行为，也对应不同的责任。真相需要证据来证明，名单上的人则需要在真相公开时继续被保护。</p></div></details>
         <div className="ending-outcomes" aria-label="这一夜的三个结果"><section><span>案件证明</span><strong>{ending.caseLevel}</strong><p>{ending.caseDetail}</p></section><section><span>学生信息</span><strong>{ending.namesLevel}</strong><p>{ending.namesDetail}</p></section><section><span>人物承担</span><strong>{ending.peopleLevel}</strong><p>{ending.peopleDetail}</p></section></div>
-        {role && <><div className="role-ending"><span>{role.name} · 人物尾声</span><p>{roleEnding}</p></div><div className="journey-choices"><h3>这一夜，你留下的三句话</h3>{roleMemories[role.id].map(memory => {
+        {role && <>{ending.title !== '长街既明' && <div className="role-ending"><span>{role.name} · 人物尾声</span><p>{roleEnding}</p></div>}<div className="journey-choices"><h3>这一夜，你留下的三句话</h3>{roleMemories[role.id].map(memory => {
           const choices = resolveMemoryChoices(role.id, memory.act, memory, cooperation)
           const selected = memorySelections[`${role.id}-${memory.act}`] ?? 0
           return <p key={memory.act}><span>第{memory.act}幕</span>{choices[selected].label}</p>
         })}</div></>}
+        {ending.title === '长街既明' && <RescueEpilogue currentRole={roleId ?? undefined} />}
         <div className="ending-actions"><button className="primary-button" onClick={() => startRole(roleId ?? 'chen')}>以此角色重开<RotateCcw size={16} /></button><button className="text-button" onClick={() => { setRoleId(null); setScreen('select') }}>选择另一段记忆</button></div>
       </section><footer className="history-note">1935 年 12 月 9 日，北平学生举行抗日救国示威游行。游戏人物与案件均为虚构。</footer>
     </main>

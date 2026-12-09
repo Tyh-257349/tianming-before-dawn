@@ -515,6 +515,25 @@
 .journey-choices h3 { font-size: 14px; }
 .journey-choices p { margin: 7px 0; color: var(--ink-1); font-size: 13px; }
 .journey-choices p > span { display: inline-block; width: 58px; color: var(--cinnabar); font-size: 11px; }
+.rescue-epilogue { margin-top: 52px; padding-top: 28px; border-top: 1px solid var(--ink-1); }
+.rescue-epilogue-header { max-width: 65ch; }
+.rescue-epilogue-header > span, .collective-finale-copy > span { color: var(--cinnabar); font-size: 12px; letter-spacing: .16em; }
+.rescue-epilogue-header h2, .collective-finale-copy h2 { margin: 10px 0 14px; color: var(--ink-0); font-family: "STSong", "SimSun", serif; font-size: clamp(28px, 4vw, 38px); font-weight: 500; }
+.rescue-epilogue-header p { margin: 0; color: var(--ink-1); font-size: 15px; line-height: 1.85; }
+.rescue-role { margin: 40px 0 52px; }
+.rescue-role figure, .collective-finale figure { margin: 0; overflow: hidden; background: var(--paper-1); box-shadow: 0 14px 36px color-mix(in oklch, var(--ink-0) 12%, transparent); }
+.rescue-role img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.rescue-role-heading { margin: 20px 0 14px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 14px; }
+.rescue-role-heading h3 { margin: 0; color: var(--ink-0); font-family: "STSong", "SimSun", serif; font-size: 28px; font-weight: 500; }
+.rescue-role-heading > span { color: var(--ink-2); font-size: 13px; letter-spacing: .1em; }
+.rescue-role-heading small { margin-left: auto; color: var(--cinnabar); font-size: 11px; }
+.rescue-role p, .collective-finale-copy p { margin: 10px 0; color: var(--ink-1); font-size: 16px; line-height: 1.9; }
+.rescue-role blockquote { margin: 18px 0 0; padding: 15px 0 0; border: 0; border-top: 1px solid var(--border); color: var(--ink-0); font-family: "STSong", "SimSun", serif; font-size: 19px; font-style: normal; line-height: 1.75; }
+.rescue-role.is-current blockquote { color: var(--cinnabar); }
+.collective-finale { margin: 64px 0 38px; padding-top: 28px; border-top: 1px solid var(--ink-1); }
+.collective-finale img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.collective-finale-copy { padding-top: 26px; }
+.collective-finale-copy strong { display: block; margin-top: 26px; padding: 24px 0; border-top: 1px solid var(--ink-1); border-bottom: 1px solid var(--border); color: var(--cinnabar); font-family: "STSong", "SimSun", serif; font-size: clamp(22px, 3vw, 29px); font-weight: 500; line-height: 1.8; }
 .ending-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
 .history-note { position: fixed; z-index: 1; bottom: 20px; left: clamp(20px, 8vw, 112px); right: 20px; max-width: 720px; color: var(--ink-2); font-size: 12px; }
 
